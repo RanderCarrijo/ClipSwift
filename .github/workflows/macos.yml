@@ -1,0 +1,28 @@
+name: macOS
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Test pure Swift recognizer
+        run: make test
+      - name: Build native app
+        run: make app
+      - name: Package signed local build
+        run: ditto -c -k --keepParent build/ClipSwift.app build/ClipSwift.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ClipSwift-macOS
+          path: build/ClipSwift.zip
+          if-no-files-found: error
+          retention-days: 7
